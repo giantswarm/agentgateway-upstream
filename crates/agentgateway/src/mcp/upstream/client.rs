@@ -173,6 +173,7 @@ mod tests {
 
 	use super::*;
 	use crate::ProxyInputs;
+	use crate::mcp::tests::{mcp_initialize_body, mock_streamable_http_server};
 	use crate::store::{DiscoveryPreviousState as PreviousState, LocalWorkload};
 	use crate::test_helpers::proxymock::setup_proxy_test;
 	use crate::types::discovery::{NamespacedHostname, NetworkAddress, Service, Workload};
@@ -245,7 +246,7 @@ mod tests {
 		)
 	}
 
-	/// Sends one request of the session and returns the name of the pod that answered it.
+	/// Sends one HTTP request and returns the name of the endpoint that answered it.
 	async fn send(client: &McpHttpClient) -> Result<String, ProxyError> {
 		let req = ::http::Request::builder()
 			.method(::http::Method::POST)
@@ -257,8 +258,119 @@ mod tests {
 		Ok(String::from_utf8(body.to_vec()).unwrap())
 	}
 
+	async fn mcp_request(
+		client: &McpHttpClient,
+		message: serde_json::Value,
+		session_id: Option<&str>,
+	) -> crate::http::Response {
+		let mut request = ::http::Request::builder()
+			.method(::http::Method::POST)
+			.uri("http://localhost/mcp")
+			.header("content-type", "application/json")
+			.header("accept", "application/json, text/event-stream")
+			.header("mcp-protocol-version", "2025-06-18");
+		if let Some(session_id) = session_id {
+			request = request.header("mcp-session-id", session_id);
+		}
+		client
+			.call(
+				request
+					.body(crate::http::Body::from(message.to_string()))
+					.unwrap(),
+			)
+			.await
+			.unwrap()
+	}
+
+	async fn response_message(response: crate::http::Response) -> serde_json::Value {
+		let is_sse = response
+			.headers()
+			.get("content-type")
+			.unwrap()
+			.to_str()
+			.unwrap()
+			.starts_with("text/event-stream");
+		let bytes = crate::http::read_body_with_limit(response.into_body(), 1024 * 1024)
+			.await
+			.unwrap();
+		let body = String::from_utf8(bytes.to_vec()).unwrap();
+		if is_sse {
+			let data = body
+				.lines()
+				.filter_map(|line| line.strip_prefix("data:"))
+				.next_back()
+				.expect("MCP response has a data event");
+			serde_json::from_str(data.trim()).unwrap()
+		} else {
+			serde_json::from_str(&body).unwrap()
+		}
+	}
+
+	async fn initialize_session(client: &McpHttpClient) -> String {
+		let response = mcp_request(client, mcp_initialize_body(), None).await;
+		assert_eq!(response.status(), ::http::StatusCode::OK);
+		let session_id = response.headers()["mcp-session-id"]
+			.to_str()
+			.unwrap()
+			.to_owned();
+		let message = response_message(response).await;
+		assert_eq!(message["result"]["protocolVersion"], "2025-06-18");
+		let response = mcp_request(
+			client,
+			serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+			Some(&session_id),
+		)
+		.await;
+		assert_eq!(response.status(), ::http::StatusCode::ACCEPTED);
+		session_id
+	}
+
+	fn tool_names(message: &serde_json::Value) -> Vec<&str> {
+		let mut names = message["result"]["tools"]
+			.as_array()
+			.unwrap()
+			.iter()
+			.map(|tool| tool["name"].as_str().unwrap())
+			.collect::<Vec<_>>();
+		names.sort_unstable();
+		names
+	}
+
 	#[tokio::test]
-	async fn session_follows_its_pod_replacement() {
+	async fn endpoint_replacement_requires_a_new_mcp_session() {
+		let proxy = setup_proxy_test("{}").unwrap();
+		let first = mock_streamable_http_server(true).await;
+		let previous = set_endpoints(&proxy.pi, &[("first", first.addr)], Default::default());
+		let client = stateful_client(proxy.pi.clone());
+		let first_session_id = initialize_session(&client).await;
+		assert_eq!(client.pinned_backend(), Some(first.addr));
+		let list_tools = serde_json::json!({
+			"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}
+		});
+		let response = mcp_request(&client, list_tools.clone(), Some(&first_session_id)).await;
+		assert_eq!(response.status(), ::http::StatusCode::OK);
+		let first_tools = response_message(response).await;
+		assert_eq!(first_tools["id"], 2);
+		assert!(tool_names(&first_tools).contains(&"echo"));
+
+		let replacement = mock_streamable_http_server(true).await;
+		drop(first);
+		set_endpoints(&proxy.pi, &[("replacement", replacement.addr)], previous);
+		let response = mcp_request(&client, list_tools.clone(), Some(&first_session_id)).await;
+		assert_eq!(response.status(), ::http::StatusCode::NOT_FOUND);
+		assert_eq!(client.pinned_backend(), Some(replacement.addr));
+
+		let new_session_id = initialize_session(&client).await;
+		assert_ne!(new_session_id, first_session_id);
+		let response = mcp_request(&client, list_tools, Some(&new_session_id)).await;
+		assert_eq!(response.status(), ::http::StatusCode::OK);
+		let new_tools = response_message(response).await;
+		assert_eq!(new_tools["id"], 2);
+		assert_eq!(tool_names(&new_tools), tool_names(&first_tools));
+	}
+
+	#[tokio::test]
+	async fn endpoint_pin_follows_service_endpoint_replacement() {
 		let t = setup_proxy_test("{}").unwrap();
 		let a = pod("a").await;
 		let prev = set_endpoints(&t.pi, &[("a", *a.address())], Default::default());
@@ -278,7 +390,7 @@ mod tests {
 	}
 
 	#[tokio::test]
-	async fn session_stays_pinned_to_a_healthy_pod() {
+	async fn endpoint_pin_stays_on_a_healthy_endpoint() {
 		let t = setup_proxy_test("{}").unwrap();
 		let a = pod("a").await;
 		let b = pod("b").await;

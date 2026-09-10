@@ -2110,7 +2110,7 @@ fn mcp_json_post<'a>(
 		.json(body)
 }
 
-fn mcp_initialize_body() -> serde_json::Value {
+pub(super) fn mcp_initialize_body() -> serde_json::Value {
 	serde_json::json!({
 		"jsonrpc": "2.0",
 		"id": 1,
@@ -5003,8 +5003,8 @@ pub async fn mcp_sse_client(s: SocketAddr) -> LegacyService {
 	Box::pin(client_info.serve(transport)).await.unwrap()
 }
 
-struct MockServer {
-	addr: SocketAddr,
+pub(super) struct MockServer {
+	pub(super) addr: SocketAddr,
 	init_counter: std::sync::Arc<tokio::sync::Mutex<i32>>,
 	_cancel: tokio::sync::oneshot::Sender<()>,
 }
@@ -5015,7 +5015,7 @@ impl MockServer {
 	}
 }
 
-async fn mock_streamable_http_server(stateful: bool) -> MockServer {
+pub(super) async fn mock_streamable_http_server(stateful: bool) -> MockServer {
 	mock_streamable_http_server_inner(stateful, None).await
 }
 
