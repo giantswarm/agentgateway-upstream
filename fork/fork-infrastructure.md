@@ -14,6 +14,7 @@ commits:
   - 'ci: pin giantswarm/architect orb 10.6.3'
   - 'ci: pin giantswarm/architect orb 10.10.0'
   - 'ci(sync): land a checked sync/** candidate on giantswarm instead of pushing an unchecked rebase'
+  - 'ci(sync): fetch upstream''s tags into refs/tags/upstream'
   - 'ci(fork): the ledger cites public repositories only'
   - 'chore: declare Renovate off on the fork line'
 upstream:
@@ -40,3 +41,4 @@ not for upstream; ours to keep
 the `giantswarm` branch history
 
 2026-11-26, re-pin onto upstream v1.7.0: the three net-zero pairs (#17/#36, #44/#47, the throwaway private link and its removal) are not replayed. `pull_request.yml` re-seated on v1.7.0's lanes (the controller toolchain action reads `go.mod`, no `GO_VERSION`); `.circleci/Dockerfile.controller` builds on Go 1.27.3, the pin's toolchain.
+2026-11-26: the sync workflow fetches upstream's tags into `refs/tags/upstream/` (`--no-tags`) and resolves the pin there, so upstream's release tags and the line's own (`v2.x`, `v3.x`) never share a name.

@@ -131,7 +131,9 @@ itself (`git rebase` drops already-applied patches), and its file in `fork/` is 
 1. Decide the pin with the consumers: the packaging chart's vendored chart version and the Substrate line's router
    protocol (see "Convergence") must both be served by it. The three lines move in one order — this line first, then
    the Substrate line (its chart pins this line's release), then the kagent line (its `go.mod` pins Substrate).
-2. Run **Actions → sync-upstream → Run workflow** with `pin` = the tag or commit (for example `v1.6.0`). The workflow
+2. Run **Actions → sync-upstream → Run workflow** with `pin` = the tag as upstream names it or a commit (for example
+   `v1.6.0`; the workflow reads upstream's tags from `refs/tags/upstream/`, so a line tag of the same name never
+   counts). The workflow
    mirrors `main`, rebases the carried patches onto the pin, builds the controller as a smoke, pushes the result as the
    candidate `sync/<date>-<pin>` and opens a pull request against `giantswarm` that records the line head it was
    replayed from. The candidate's push runs `ci-ok` (`pull_request.yml` runs on `sync/**` pushes — the pull request
@@ -209,9 +211,9 @@ Building a candidate by hand (a workstation, upstream as a remote) ends at the c
 above lands it:
 
 ```sh
-git fetch upstream main 'refs/tags/v*:refs/tags/v*'
+git fetch --no-tags upstream main '+refs/tags/v*:refs/tags/upstream/v*'
 git checkout -b sync/$(date -u +%Y%m%d)-v1.6.0 origin/giantswarm
-git rebase --onto v1.6.0 "$(git merge-base origin/giantswarm upstream/main)"   # new pin, old pin (a tag or a main commit)
+git rebase --onto refs/tags/upstream/v1.6.0 "$(git merge-base origin/giantswarm upstream/main)"   # new pin, old pin (a tag or a main commit)
 go build ./... && make lint
 git push origin HEAD                                                            # ci-ok on the candidate
 ```
