@@ -197,8 +197,8 @@ pub trait JwksRefreshSource: Send + Sync + std::fmt::Debug {
 
 pub type JwksRefreshSourceRef = Arc<dyn JwksRefreshSource>;
 
-/// Rebuilds a single provider's keys on demand, so a token whose `kid` predates a
-/// key rotation can succeed without waiting for the next scheduled refresh.
+/// Rebuilds a single provider's keys on demand, so a token naming a new signing
+/// key can succeed without waiting for the next scheduled refresh.
 #[derive(Clone)]
 pub(crate) struct JwksRefresher {
 	keys: JwksRefreshKeys,
