@@ -3105,15 +3105,37 @@ enum ClientOpens {
 
 /// The refusals the gateway counted for the tunnel's actor and one destination.
 fn refusals(gateway: &TestBind, scheme: &'static str, host: &str, port: u16) -> Option<u64> {
-	gateway.inputs().metrics.substrate_egress_refusals.count(
-		&agentgateway::telemetry::metrics::EgressRefusalLabels {
-			ate_atespace: "demo".to_owned(),
-			ate_actor_name: "my-actor".to_owned(),
-			scheme,
-			host: host.to_owned(),
-			port,
-		},
-	)
+	let mut registry = prometheus_client::registry::Registry::default();
+	registry.register(
+		"atenet_egress_refusals",
+		"Requests and connections an actor's egress policy refused, per actor and destination",
+		gateway.inputs().metrics.substrate_egress_refusals.clone(),
+	);
+	let port = port.to_string();
+	let labels = [
+		("ate_atespace", "demo"),
+		("ate_actor_name", "my-actor"),
+		("scheme", scheme),
+		("host", host),
+		("port", port.as_str()),
+	];
+	prometheus_client::encoding::prometheus_protobuf::encode(&registry)
+		.unwrap()
+		.into_iter()
+		.find(|family| family.name == "atenet_egress_refusals_total")?
+		.metric
+		.into_iter()
+		.find(|metric| {
+			metric.label.len() == labels.len()
+				&& labels.iter().all(|(name, value)| {
+					metric
+						.label
+						.iter()
+						.any(|label| label.name == *name && label.value == *value)
+				})
+		})?
+		.counter
+		.map(|counter| counter.value as u64)
 }
 
 /// Records the `traceparent` each Substrate gRPC call receives, tagged by method.

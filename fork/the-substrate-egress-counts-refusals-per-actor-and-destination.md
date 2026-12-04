@@ -7,6 +7,7 @@ status: carried
 commits:
   - 'feat(substrate): the egress counts refusals per actor and destination'
   - 'docs(substrate): the metrics schema lists the egress refusal counter'
+  - 'fix(metrics): expose refusal counters through metric encoding'
 upstream:
   outcome: to-file
   refs: []
