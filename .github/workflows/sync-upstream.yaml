@@ -88,10 +88,8 @@ jobs:
           set -o errexit -o nounset -o pipefail
           git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
           # Upstream's tags land under refs/tags/upstream/: the line's own
-          # release tags (v2.3.0, …) share upstream's v* names, so a tag of
-          # either side could otherwise shadow the other's. --no-tags keeps git
-          # from following upstream's tags into refs/tags/v*.
-          git fetch --quiet --no-tags upstream main '+refs/tags/v*:refs/tags/upstream/v*'
+          # release tags (v2.3.0, …) share upstream's v* names.
+          .github/scripts/fork-upstream-fetch.sh upstream
           git config user.name "HeraldBot[bot]"
           git config user.email "149080493+heraldbot[bot]@users.noreply.github.com"
 
@@ -160,14 +158,10 @@ jobs:
             exit 1
           fi
           # A pin names an upstream tag as upstream writes it (v1.7.0) or an
-          # upstream commit; a line tag of the same name never counts.
+          # upstream commit; a line tag or commit never counts.
           pin="${INPUT_PIN:-${current}}"
           pin="${pin#upstream/}"
-          if git rev-parse --verify --quiet "refs/tags/upstream/${pin}^{commit}" >/dev/null; then
-            new="refs/tags/upstream/${pin}"
-          elif [[ "${pin}" =~ ^[0-9a-f]{7,40}$ ]] && git rev-parse --verify --quiet "${pin}^{commit}" >/dev/null; then
-            new=$(git rev-parse "${pin}^{commit}")
-          else
+          if ! new=$(.github/scripts/fork-pin-ref.sh "${pin}"); then
             echo "::error::pin '${pin}' is not a tag or commit of ${UPSTREAM_REPO}"
             exit 1
           fi

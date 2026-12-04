@@ -15,6 +15,7 @@ commits:
   - 'ci: pin giantswarm/architect orb 10.10.0'
   - 'ci(sync): land a checked sync/** candidate on giantswarm instead of pushing an unchecked rebase'
   - 'ci(sync): fetch upstream''s tags into refs/tags/upstream'
+  - 'ci(sync): resolve a pin only to upstream tags or upstream commits'
   - 'ci(fork): the ledger cites public repositories only'
   - 'ci(fork): drop the throwaway line'
   - 'chore: declare Renovate off on the fork line'
@@ -47,3 +48,5 @@ not for upstream; ours to keep
 the `giantswarm` branch history
 
 2026-11-26: the sync workflow fetches upstream's tags into `refs/tags/upstream/` (`--no-tags`) and resolves the pin there, so upstream's release tags and the line's own (`v2.x`, `v3.x`) never share a name.
+
+2026-12-04: the fetch and the pin resolution are scripts (`.github/scripts/fork-upstream-fetch.sh`, `fork-pin-ref.sh`) with fixture runs in the `public-links` job: a same-name upstream and line tag, an upstream tag, an upstream commit, and the refusal of a line tag, a line commit or a line branch as the pin.
