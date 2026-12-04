@@ -6,6 +6,7 @@ category: bugfix
 status: carried
 commits:
   - 'fix(mcp): drop a stateful session''s pin when its endpoint is gone'
+  - 'test(mcp): exercise session replacement over Streamable HTTP'
 upstream:
   outcome: open
   refs: [agentgateway/agentgateway#4132]
@@ -17,7 +18,7 @@ verified: 2026-11-26
 
 ## Change
 
-A stateful MCP session through a Service backend stays pinned to the endpoint of its first response only while that endpoint lives: before a request, a pin whose endpoint has left the service is dropped (`EndpointSet::has_override`), and a request whose dial to the pinned endpoint fails (no matching endpoint, a connect error or its timeout) drops the pin. The next request is balanced across the live endpoints and pins the session to the one that answers. A request that reached the pinned endpoint keeps the pin, whatever it answered. The pool's connect timeout surfaces as `ProxyError::UpstreamConnectTimeout`, answered like `UpstreamCallTimeout` (504), so a connect timeout is told apart from a request timeout (`agent_pool::Error::is_connect`, `client/mod.rs`, `proxy/mod.rs`)
+A stateful MCP target through a Service backend stays pinned to the endpoint of its first response only while that endpoint lives: before a request, a pin whose endpoint has left the service is dropped (`EndpointSet::has_override`), and a request whose dial to the pinned endpoint fails (no matching endpoint, a connect error or its timeout) drops the pin. The next request is balanced across the live endpoints and pins the target to the one that answers. Replacing an endpoint does not preserve its MCP session: the new endpoint refuses the old session ID, and a new session requires initialization. A request that reached the pinned endpoint keeps the pin, whatever it answered. The pool's connect timeout surfaces as `ProxyError::UpstreamConnectTimeout`, answered like `UpstreamCallTimeout` (504), so a connect timeout is told apart from a request timeout (`agent_pool::Error::is_connect`, `client/mod.rs`, `proxy/mod.rs`)
 
 ## Reason
 
