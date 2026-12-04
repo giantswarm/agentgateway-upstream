@@ -13,8 +13,8 @@ commits:
   - 'fix(substrate): tcp rules decide an actor stream that sends nothing'
 upstream:
   outcome: to-file
-  refs: [giantswarm/substrate#164, agentgateway/agentgateway#4093]
-  exit: "an issue on agent-substrate/substrate proposes `EgressRule.tcp = 4` (`TCPRule`) for the `substrate.ateapi.v1` egress API, then the agentgateway relay goes upstream as one pull request; drops at the re-pin onto the release that contains it"
+  refs: [agent-substrate/substrate#3243, giantswarm/substrate#164, agentgateway/agentgateway#4093]
+  exit: "agent-substrate/substrate#3243 settles the explicit TCP rule in Substrate's egress API, then the agentgateway relay goes upstream as one pull request; drops at the re-pin onto the release that contains it"
 depends_on: [giantswarm/substrate#164]
 verified: 2026-11-26
 ---
