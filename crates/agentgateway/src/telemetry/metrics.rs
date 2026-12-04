@@ -299,10 +299,22 @@ impl EgressRefusals {
 		self.family.get_or_create(&labels).inc();
 		state.last_seen.insert(labels, now);
 	}
+}
 
-	/// The refusals one series counts, while it is exported.
-	pub fn count(&self, labels: &EgressRefusalLabels) -> Option<u64> {
-		self.family.get(labels).map(|counter| counter.get())
+impl prometheus_client::encoding::EncodeMetric for EgressRefusals {
+	fn encode(
+		&self,
+		encoder: prometheus_client::encoding::MetricEncoder,
+	) -> Result<(), std::fmt::Error> {
+		self.family.encode(encoder)
+	}
+
+	fn metric_type(&self) -> prometheus_client::metrics::MetricType {
+		self.family.metric_type()
+	}
+
+	fn is_empty(&self) -> bool {
+		self.family.is_empty()
 	}
 }
 
@@ -548,7 +560,7 @@ impl Metrics {
 				registry.register(
 					"atenet_egress_refusals",
 					"Requests and connections an actor's egress policy refused, per actor and destination",
-					m.family.clone(),
+					m.clone(),
 				);
 				m
 			},
@@ -801,6 +813,10 @@ mod tests {
 		}
 	}
 
+	fn count(refusals: &EgressRefusals, labels: &EgressRefusalLabels) -> Option<u64> {
+		refusals.family.get(labels).map(|counter| counter.get())
+	}
+
 	#[test]
 	fn an_egress_refusal_series_is_dropped_once_idle() {
 		let refusals = EgressRefusals::default();
@@ -808,11 +824,11 @@ mod tests {
 		refusals.record_at(refusal("session-a"), start);
 		refusals.record_at(refusal("session-a"), start);
 		refusals.record_at(refusal("session-b"), start + EGRESS_REFUSAL_IDLE / 2);
-		assert_eq!(refusals.count(&refusal("session-a")), Some(2));
+		assert_eq!(count(&refusals, &refusal("session-a")), Some(2));
 
 		refusals.record_at(refusal("session-b"), start + EGRESS_REFUSAL_IDLE);
-		assert_eq!(refusals.count(&refusal("session-a")), None);
-		assert_eq!(refusals.count(&refusal("session-b")), Some(2));
+		assert_eq!(count(&refusals, &refusal("session-a")), None);
+		assert_eq!(count(&refusals, &refusal("session-b")), Some(2));
 	}
 
 	#[test]
@@ -830,23 +846,29 @@ mod tests {
 		refusals.record_at(refusal("session-b"), now);
 
 		assert_eq!(
-			refusals.count(&destination("host-0.example".to_owned())),
+			count(&refusals, &destination("host-0.example".to_owned())),
 			Some(2)
 		);
 		assert_eq!(
-			refusals.count(&destination(format!(
-				"host-{EGRESS_REFUSAL_DESTINATIONS_PER_ACTOR}.example"
-			))),
+			count(
+				&refusals,
+				&destination(format!(
+					"host-{EGRESS_REFUSAL_DESTINATIONS_PER_ACTOR}.example"
+				))
+			),
 			None
 		);
 		assert_eq!(
-			refusals.count(&EgressRefusalLabels {
-				port: 0,
-				..destination(EGRESS_REFUSAL_OTHER.to_owned())
-			}),
+			count(
+				&refusals,
+				&EgressRefusalLabels {
+					port: 0,
+					..destination(EGRESS_REFUSAL_OTHER.to_owned())
+				}
+			),
 			Some(2)
 		);
-		assert_eq!(refusals.count(&refusal("session-b")), Some(1));
+		assert_eq!(count(&refusals, &refusal("session-b")), Some(1));
 	}
 
 	#[test]
