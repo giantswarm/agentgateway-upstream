@@ -7,11 +7,11 @@ status: carried
 commits:
   - 'substrate: answer a credential provider failure by its class'
 upstream:
-  outcome: open
+  outcome: to-file
   refs: [agentgateway/agentgateway#3875, agentgateway/agentgateway#2162, agentgateway/agentgateway#4226, agentgateway/agentgateway#3524, agent-substrate/substrate#2555, agent-substrate/substrate#2706]
-  exit: "agentgateway/agentgateway#3875 merged and in the pin; re-check at each re-pin"
+  exit: "a pull request of ours for agent-substrate/substrate#2555 changes Substrate's credential provider contract, then agentgateway/agentgateway#3875 is reopened, merged and in the pin"
 depends_on: []
-verified: 2026-11-26
+verified: 2026-12-08
 ---
 # A credential provider's failure is answered by its class
 
@@ -40,3 +40,5 @@ split in three for upstream; drops when each part has landed or been declined. (
 2026-10-29: part 3 filed as agentgateway/agentgateway#4226 by fiunchinho from `upstream/grpc-local-errors-unavailable` (`96476c07`, +7/-1 in `proxy/mod.rs`): `ServiceNotFound`, `InvalidBackendType` and `BackendDoesNotExist` join the `NoValidBackends` arm of `proxy_error_to_grpc_status` and answer gRPC `Unavailable`; HTTP callers keep 500; the gRPC mapping test table covers the three. The description is human-written, as the project's generative AI policy asks. Part 1 still waits on #3875, so the outcome stays open.
 
 2026-11-26, re-pin onto upstream v1.7.0: the line's own commit is replaced by a `git cherry-pick -x` of the head of agentgateway/agentgateway#3875 (`b79a769d`), the upstreamable shape, which applies to v1.7.0 with one conflict (`credential_secret` returns a `ProxyResponse` there). The classes are now #3875's: `NotFound`, `PermissionDenied`, `FailedPrecondition` and `InvalidArgument` 403; `Unavailable`, `DeadlineExceeded` and `ResourceExhausted` 503; any other status (`Unauthenticated` among them), an unusable secret and an invalid header value 502. The body sanitizing and the `FetchSecret` contract comment leave: agentgateway#2162 (`be8864a8`, in v1.7.0) answers every Substrate egress error with a fixed external message and keeps the status for the logs (`EXPOSE_ERROR_DETAILS` shows it). agentgateway#4226 (local 500 errors as gRPC `Unavailable`) merged on 2026-11-06 after v1.7.0 and was never carried here. agent-substrate/substrate#2706 closed unmerged on 2026-11-17; the Substrate contract stays agent-substrate/substrate#2555 (open).
+
+2026-12-08: agentgateway/agentgateway#3875 was closed unmerged on 2026-12-04 (head still `b79a769d`), so the pick is now carried as fork-only behaviour until it lands. Its classes stay. The Substrate side gets a pull request of our own for agent-substrate/substrate#2555 (the earlier #2706 was another contributor's), then #3875 is reopened pointing at it. Outcome `to-file` until that pull request is open.

@@ -6,12 +6,13 @@ category: pin
 status: carried
 commits:
   - 'build: use Go 1.27.4 and OpenTelemetry 1.47.0'
+  - 'build: the tools module uses Go 1.27.4'
 upstream:
   outcome: merged
   refs: [agentgateway/agentgateway#4371, agentgateway/agentgateway#4404]
   exit: 'Drop when the upstream pin contains both #4371 and #4404.'
 depends_on: []
-verified: 2026-11-30
+verified: 2026-12-08
 ---
 # Go and OpenTelemetry security pins
 
