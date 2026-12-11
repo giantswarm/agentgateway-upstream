@@ -7,6 +7,7 @@ status: carried
 commits:
   - 'fix(substrate): apply a credential header by its request path prefix'
   - 'feat(substrate): read path-scoped header effects'
+  - 'refactor(substrate): name path-scoped header replacements'
 upstream:
   outcome: fork-only
   refs: [agent-substrate/substrate#4493, agent-substrate/substrate#2541, agent-substrate/substrate#2515, agentgateway/agentgateway#3985]
@@ -18,7 +19,7 @@ verified: 2026-12-11
 
 ## Change
 
-The gateway also reads the separate `HttpRuleEffects.path_effects` list. The longest matching prefix wins for each placeholder header across both formats. A scoped credential in the new list is invisible to readers that only understand host-wide replacements. [Upstream proposal](https://github.com/agent-substrate/substrate/pull/4493)
+The gateway also reads the separate `HttpRuleEffects.path_header_replacements` list. The longest matching prefix wins for each placeholder header across both formats. A scoped credential in the new list is invisible to readers that only understand host-wide replacements. [Upstream proposal](https://github.com/agent-substrate/substrate/pull/4493)
 
 `CredentialHeader` in `crates/protos/proto/ateapi.proto` gains `path_prefix` (field 5). `SubstrateEgress::apply_effects` (`crates/agentgateway/src/http/substrate/egress.rs`) applies, per header name (case-insensitive), the `replace_headers` entry with the longest `path_prefix` the request path lies under, the entry without a prefix otherwise, none if neither, and fetches only the chosen entry's credential (`replace_headers_for`). A prefix matches the path without its query at a segment boundary; a path with a dot or empty segment (a percent-encoded `/` read as a separator too, `substrate-egress-path-prefix-admits-an-encoded-slash.md`), `..;`, a backslash, or a percent-encoded `.` or `\` matches no prefix. The same rules as Substrate's `egresspolicy.ReplaceHeadersFor`, which its Envoy egress applies. A policy without prefixes applies as before. Unit tests mirror Substrate's `TestReplaceHeadersFor` and `TestPathPrefixMatches`.
 

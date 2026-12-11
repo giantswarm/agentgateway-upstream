@@ -224,7 +224,7 @@ impl SubstrateEgress {
 		};
 		for injection in replace_headers_for(
 			&effects.replace_headers,
-			&effects.path_effects,
+			&effects.path_header_replacements,
 			req.uri().path(),
 		) {
 			if !req.headers().contains_key(&injection.header) {
@@ -375,14 +375,14 @@ impl SubstrateEgress {
 /// Substrate's `egresspolicy.ReplaceHeadersFor`.
 fn replace_headers_for<'a>(
 	replace_headers: &'a [protos::ateapi::CredentialHeader],
-	path_effects: &'a [protos::ateapi::HttpPathEffects],
+	path_header_replacements: &'a [protos::ateapi::HttpPathHeaderReplacements],
 	path: &str,
 ) -> Vec<&'a protos::ateapi::CredentialHeader> {
 	let canonical = canonical_path(path);
 	let legacy = replace_headers
 		.iter()
 		.map(|header| (header.path_prefix.as_str(), header));
-	let scoped = path_effects
+	let scoped = path_header_replacements
 		.iter()
 		.filter(|effect| {
 			let prefix = &effect.path_prefix;
@@ -1504,8 +1504,8 @@ mod tests {
 	}
 
 	#[test]
-	fn path_effects_and_legacy_headers_select_the_same_credential() {
-		use protos::ateapi::{CredentialHeader, HttpPathEffects};
+	fn path_header_replacements_and_legacy_headers_select_the_same_credential() {
+		use protos::ateapi::{CredentialHeader, HttpPathHeaderReplacements};
 		let credential = CredentialHeader {
 			header: "Authorization".into(),
 			credential_uri: "ate-secret://provider/subscription".into(),
@@ -1515,7 +1515,7 @@ mod tests {
 			path_prefix: "/backend-api/codex/".into(),
 			..credential.clone()
 		}];
-		let scoped = [HttpPathEffects {
+		let scoped = [HttpPathHeaderReplacements {
 			path_prefix: "/backend-api/codex/".into(),
 			replace_headers: vec![credential.clone()],
 		}];
@@ -1531,7 +1531,7 @@ mod tests {
 				);
 			}
 		}
-		let invalid = [HttpPathEffects {
+		let invalid = [HttpPathHeaderReplacements {
 			path_prefix: String::new(),
 			replace_headers: vec![credential],
 		}];
