@@ -1895,19 +1895,30 @@ async fn open_actor_egress_tunnel_protocol(
 }
 
 #[cfg(feature = "crypto-aws-lc")]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CredentialPath {
+	Slash,
+	EncodedPercent,
+	EncodedPercentWithDefault,
+}
+
+#[cfg(feature = "crypto-aws-lc")]
 #[rstest::rstest]
-#[case(false, false, false, None)]
-#[case(false, true, false, None)]
-#[case(false, true, false, Some("0s"))]
-#[case(true, false, false, None)]
-#[case(true, true, false, None)]
-#[case(false, true, true, None)]
+#[case(false, false, false, None, CredentialPath::Slash)]
+#[case(false, true, false, None, CredentialPath::Slash)]
+#[case(false, true, false, Some("0s"), CredentialPath::Slash)]
+#[case(true, false, false, None, CredentialPath::Slash)]
+#[case(true, true, false, None, CredentialPath::Slash)]
+#[case(false, true, true, None, CredentialPath::Slash)]
+#[case(false, true, false, None, CredentialPath::EncodedPercent)]
+#[case(true, true, false, None, CredentialPath::EncodedPercentWithDefault)]
 #[tokio::test]
 async fn substrate_egress_replaces_only_requested_credentials(
 	#[case] https: bool,
 	#[case] placeholder: bool,
 	#[case] actor_jwt: bool,
 	#[case] cache_ttl: Option<&str>,
+	#[case] credential_path: CredentialPath,
 	#[values(ActorState::Running, ActorState::Resuming)] state: ActorState,
 	#[values(false, true)] outer_http2: bool,
 ) {
@@ -1928,11 +1939,13 @@ async fn substrate_egress_replaces_only_requested_credentials(
 		(simple_mock().await, vec![])
 	};
 	let port = upstream.address().port();
-	// GitLab addresses a project by its encoded path: the origin must see `%2F` and `%252F` as sent,
-	// and the credential scoped to the path prefix above it still applies.
 	let path_prefix =
 		format!("/substrate-egress-credentials-{https}-{placeholder}-{port}-{outer_http2}/projects/");
-	let path = format!("{path_prefix}group%2Fproject/files/a%252Fb");
+	let file = match credential_path {
+		CredentialPath::Slash => "a%2Fb",
+		_ => "a%252Fb",
+	};
+	let path = format!("{path_prefix}group%2Fproject/files/{file}");
 	let effects = Some(protos::ateapi::HttpRuleEffects {
 		path_header_replacements: vec![protos::ateapi::HttpPathHeaderReplacements {
 			path_prefix,
@@ -1951,7 +1964,16 @@ async fn substrate_egress_replaces_only_requested_credentials(
 				..Default::default()
 			}],
 		}],
-		..Default::default()
+		replace_headers: if credential_path == CredentialPath::EncodedPercentWithDefault {
+			vec![protos::ateapi::CredentialHeader {
+				header: "authorization".into(),
+				prefix: "Default ".into(),
+				credential_uri: "ate-secret://kubernetes.io/default/upstream-token".into(),
+				..Default::default()
+			}]
+		} else {
+			vec![]
+		},
 	});
 	let ports = Some(protos::ateapi::Ports {
 		all: None,
@@ -2148,7 +2170,7 @@ async fn substrate_egress_replaces_only_requested_credentials(
 
 	assert_eq!(
 		credential_calls.load(Ordering::Relaxed),
-		usize::from(placeholder && !actor_jwt)
+		usize::from(placeholder && !actor_jwt && credential_path != CredentialPath::EncodedPercent)
 	);
 	assert_eq!(
 		mint_calls.load(Ordering::Relaxed),
@@ -2161,7 +2183,7 @@ async fn substrate_egress_replaces_only_requested_credentials(
 		assert_eq!(mint_calls.load(Ordering::Relaxed), 2);
 	}
 	// A second request reuses the cached credential unless the provider's TTL is zero.
-	let repeated = placeholder && !actor_jwt && !https;
+	let repeated = placeholder && !actor_jwt && !https && credential_path == CredentialPath::Slash;
 	if repeated {
 		let io = open_actor_egress_tunnel_protocol(&gateway, port, outer_http2).await;
 		exchange(io, &request).await;
@@ -2181,10 +2203,11 @@ async fn substrate_egress_replaces_only_requested_credentials(
 			.headers
 			.get("authorization")
 			.map(|v| v.to_str().unwrap()),
-		placeholder.then_some(if actor_jwt {
-			"Bearer minted-actor-jwt"
-		} else {
-			"Bearer injected-token"
+		placeholder.then_some(match credential_path {
+			CredentialPath::EncodedPercent => "Bearer actor-supplied",
+			CredentialPath::EncodedPercentWithDefault => "Default injected-token",
+			CredentialPath::Slash if actor_jwt => "Bearer minted-actor-jwt",
+			CredentialPath::Slash => "Bearer injected-token",
 		})
 	);
 	if actor_jwt {

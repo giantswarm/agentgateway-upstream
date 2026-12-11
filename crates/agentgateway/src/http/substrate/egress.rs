@@ -372,7 +372,7 @@ impl SubstrateEgress {
 /// name (compared case-insensitively), in the order the names first appear: the entry with the
 /// longest `path_prefix` the path lies under, the entry without a prefix otherwise, none if neither.
 /// A path that is not canonical (see [`canonical_path`]) matches no prefix. Same rules as
-/// Substrate's `egresspolicy.ReplaceHeadersFor`.
+/// Substrate's `egresspolicy.HeaderReplacementsForRequest`.
 fn replace_headers_for<'a>(
 	replace_headers: &'a [protos::ateapi::CredentialHeader],
 	path_header_replacements: &'a [protos::ateapi::HttpPathHeaderReplacements],
@@ -384,14 +384,7 @@ fn replace_headers_for<'a>(
 		.map(|header| (header.path_prefix.as_str(), header));
 	let scoped = path_header_replacements
 		.iter()
-		.filter(|effect| {
-			let prefix = &effect.path_prefix;
-			canonical
-				&& path_prefix_matches(prefix, path)
-				&& prefix.len() <= 1024
-				&& canonical_path(prefix)
-				&& !prefix.to_ascii_lowercase().contains("%2f")
-		})
+		.filter(|effect| !effect.path_prefix.is_empty())
 		.flat_map(|effect| {
 			effect
 				.replace_headers
@@ -404,7 +397,9 @@ fn replace_headers_for<'a>(
 		let entry = chosen
 			.entry(injection.header.to_ascii_lowercase())
 			.or_insert(None);
-		if !prefix.is_empty() && !(canonical && path_prefix_matches(prefix, path)) {
+		if !prefix.is_empty()
+			&& !(canonical && valid_scope_prefix(prefix) && path_prefix_matches(prefix, path))
+		{
 			continue;
 		}
 		if entry.is_none_or(|(length, _)| prefix.len() > length) {
@@ -426,38 +421,48 @@ fn path_prefix_matches(prefix: &str, path: &str) -> bool {
 		.is_some_and(|rest| rest.is_empty() || prefix.ends_with('/') || rest.starts_with('/'))
 }
 
-/// Whether an absolute path reads the same to every origin. Prefixes compare byte for byte, so a
-/// path with a dot or empty segment, a backslash, or a percent-encoded '.' or '\' could resolve
-/// outside a prefix it starts with; such a path is not canonical. A percent-encoded '/' names one
-/// segment to most origins (GitLab's `projects/<group>%2F<project>`) and a separator to some, so a
-/// path carrying one is canonical only if it has no dot or empty segment read either way.
+fn literal_path_byte(byte: u8) -> bool {
+	byte.is_ascii_alphanumeric() || b"-._~/".contains(&byte)
+}
+
+fn valid_segments(path: &str) -> bool {
+	!path.contains("//") && !path.split('/').any(|segment| matches!(segment, "." | ".."))
+}
+
+fn valid_scope_prefix(prefix: &str) -> bool {
+	prefix.len() <= 1024
+		&& prefix.starts_with('/')
+		&& prefix.bytes().all(literal_path_byte)
+		&& valid_segments(prefix)
+}
+
 fn canonical_path(path: &str) -> bool {
-	let Some(rest) = path.strip_prefix('/') else {
-		return false;
-	};
-	if path
-		.bytes()
-		.any(|byte| byte <= b' ' || byte >= 0x7f || matches!(byte, b'\\' | b'?' | b'#'))
+	if !path.starts_with('/')
+		|| !valid_segments(path)
+		|| !path
+			.bytes()
+			.all(|byte| literal_path_byte(byte) || b"!$&'()*+,=:@%".contains(&byte))
 	{
 		return false;
 	}
-	let lower = rest.to_ascii_lowercase();
-	if ["%2e", "%5c"].iter().any(|encoded| lower.contains(encoded)) {
+	if !path.contains('%') {
+		return true;
+	}
+	if path
+		.as_bytes()
+		.windows(3)
+		.any(|bytes| bytes.eq_ignore_ascii_case(b"%2e"))
+	{
 		return false;
 	}
-	let decoded = lower.replace("%2f", "/");
-	let mut segments = decoded.split('/').peekable();
-	while let Some(segment) = segments.next() {
-		if segment.is_empty() && segments.peek().is_some() {
-			return false;
-		}
-		// A ';' starts path parameters, which some origins strip before resolving dot segments.
-		let name = segment.split(';').next().unwrap_or_default();
-		if name == "." || name == ".." {
-			return false;
-		}
-	}
-	true
+	// A remaining percent sign also rejects malformed escapes and an encoded percent sign.
+	let Ok(decoded) = percent_encoding::percent_decode_str(path).decode_utf8() else {
+		return false;
+	};
+	valid_segments(&decoded)
+		&& decoded
+			.bytes()
+			.all(|byte| byte.is_ascii_graphic() && !b"\\;?#%".contains(&byte))
 }
 
 fn provider_name(uri: &str) -> Option<&str> {
@@ -1683,11 +1688,37 @@ mod tests {
 			"/api/v4/projects/workspaces%2Fworkspace-proof",
 			"/api/v4/projects/workspaces%2fworkspace-proof/merge_requests",
 			"/api/v4/projects/group%2Fsub%2Fproject/repository/files/docs%2FREADME.md/raw",
-			"/api/v4/projects/group%2Fproject/repository/branches/feature%252Fx",
+			"/api/v4/projects/group%2Fproject/repository/branches/feature%2Fx",
+			"/api/v4/projects/1/repository/tags/release%2Fv1",
 		] {
 			let chosen = replace_headers_for(&scoped, &[], path);
 			assert_eq!(chosen.len(), 1, "replace_headers_for(scoped, {path:?})");
 			assert_eq!(chosen[0].credential_uri, "ate-secret://p/gitlab-api");
+		}
+		let default = [protos::ateapi::CredentialHeader {
+			path_prefix: String::new(),
+			credential_uri: "ate-secret://p/default".into(),
+			..scoped[0].clone()
+		}];
+		let groups = [protos::ateapi::HttpPathHeaderReplacements {
+			path_prefix: "/api/v4/".into(),
+			replace_headers: vec![protos::ateapi::CredentialHeader {
+				path_prefix: String::new(),
+				..scoped[0].clone()
+			}],
+		}];
+		for path in [
+			"/api/v4/projects/team%252Fproject",
+			"/api/v4/projects/1/repository/files/src%252Ffile/raw",
+			"/api/v4/projects/1/repository/branches/feature%252Fx",
+			"/api/v4/projects/1/repository/tags/release%252Fv1",
+		] {
+			assert!(replace_headers_for(&scoped, &[], path).is_empty());
+			assert!(replace_headers_for(&[], &groups, path).is_empty());
+			assert_eq!(
+				replace_headers_for(&default, &groups, path),
+				vec![&default[0]]
+			);
 		}
 		// An encoded slash never moves a path under a prefix it is not under as written.
 		for path in ["/api%2Fv4/projects", "/api/v4%2Fprojects", "/api%2fv4/user"] {
