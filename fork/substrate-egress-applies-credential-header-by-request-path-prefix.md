@@ -6,18 +6,23 @@ category: feature
 status: carried
 commits:
   - 'fix(substrate): apply a credential header by its request path prefix'
+  - 'feat(substrate): read path-scoped header effects'
+  - 'refactor(substrate): name path-scoped header replacements'
+  - 'fix(substrate): match path-scoped credentials after one decode'
 upstream:
   outcome: fork-only
-  refs: [agent-substrate/substrate#2541, agent-substrate/substrate#2515, agentgateway/agentgateway#3985]
+  refs: [agent-substrate/substrate#4493, agent-substrate/substrate#2541, agent-substrate/substrate#2515, agentgateway/agentgateway#3985]
   exit: "agent-substrate/substrate#2541 settles the field in Substrate's `substrate.ateapi.v1` egress API, then the agentgateway half goes upstream as one pull request with the two follow-ups; drops at the re-pin onto the release that contains it, or when the field is refused upstream and the Substrate line stops sending it"
 depends_on: [agent-substrate/substrate#2541]
-verified: 2026-11-26
+verified: 2026-12-11
 ---
 # The Substrate egress applies a credential header by its request path prefix
 
 ## Change
 
-`CredentialHeader` in `crates/protos/proto/ateapi.proto` gains `path_prefix` (field 5). `SubstrateEgress::apply_effects` (`crates/agentgateway/src/http/substrate/egress.rs`) applies, per header name (case-insensitive), the `replace_headers` entry with the longest `path_prefix` the request path lies under, the entry without a prefix otherwise, none if neither, and fetches only the chosen entry's credential (`replace_headers_for`). A prefix matches the path without its query at a segment boundary; a path with a dot or empty segment (a percent-encoded `/` read as a separator too, `substrate-egress-path-prefix-admits-an-encoded-slash.md`), `..;`, a backslash, or a percent-encoded `.` or `\` matches no prefix. The same rules as Substrate's `egresspolicy.ReplaceHeadersFor`, which its Envoy egress applies. A policy without prefixes applies as before. Unit tests mirror Substrate's `TestReplaceHeadersFor` and `TestPathPrefixMatches`.
+The gateway also reads the separate `HttpRuleEffects.path_header_replacements` list. The longest matching prefix wins for each placeholder header across both formats. A scoped credential in the new list is invisible to readers that only understand host-wide replacements. [Upstream proposal](https://github.com/agent-substrate/substrate/pull/4493)
+
+The gateway also reads the fork's older `CredentialHeader.path_prefix` field 5. Both formats use the same matcher. For GitLab project, file, branch, and tag paths, it matches an encoded slash (`%2F`) as written and validates segments after one decode. A path containing `%252F` gets only the rule-wide replacement, when configured. Otherwise the placeholder stays unchanged.
 
 ## Reason
 

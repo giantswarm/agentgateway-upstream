@@ -115,6 +115,12 @@ message AllPorts {}
 message HttpRuleEffects {
   // Replace only headers already present in the actor's request.
   repeated CredentialHeader replace_headers = 1;
+  repeated HttpPathHeaderReplacements path_header_replacements = 2;
+}
+
+message HttpPathHeaderReplacements {
+  string path_prefix = 1;
+  repeated CredentialHeader replace_headers = 2;
 }
 
 message CredentialHeader {
@@ -122,12 +128,8 @@ message CredentialHeader {
   string prefix = 2;
   string credential_uri = 3;
   ActorJwtSource actor_jwt = 4;
-  // Scopes the replacement to requests whose path, without its query, lies
-  // under this prefix at a segment boundary. Empty applies to every path. Per
-  // header, the entry with the longest matching prefix applies, the entry
-  // without one otherwise. A path with a dot or empty segment (a
-  // percent-encoded "/" read as a separator too), a backslash, or a
-  // percent-encoded "." or "\" matches no prefix.
+  // Uses the same path matcher as HttpPathHeaderReplacements. An empty prefix
+  // applies rule-wide.
   string path_prefix = 5;
 }
 
