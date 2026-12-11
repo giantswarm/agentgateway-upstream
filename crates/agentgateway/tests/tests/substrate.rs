@@ -1934,7 +1934,7 @@ async fn substrate_egress_replaces_only_requested_credentials(
 		format!("/substrate-egress-credentials-{https}-{placeholder}-{port}-{outer_http2}/projects/");
 	let path = format!("{path_prefix}group%2Fproject/files/a%252Fb");
 	let effects = Some(protos::ateapi::HttpRuleEffects {
-		path_effects: vec![protos::ateapi::HttpPathEffects {
+		path_header_replacements: vec![protos::ateapi::HttpPathHeaderReplacements {
 			path_prefix,
 			replace_headers: vec![protos::ateapi::CredentialHeader {
 				header: "authorization".to_owned(),
@@ -1979,7 +1979,7 @@ async fn substrate_egress_replaces_only_requested_credentials(
 	// A less specific rule has an unavailable provider. Only the winner may apply effects.
 	let mut fallback = rule.clone();
 	let fallback_effects = Some(protos::ateapi::HttpRuleEffects {
-		path_effects: vec![],
+		path_header_replacements: vec![],
 		replace_headers: vec![protos::ateapi::CredentialHeader {
 			header: "authorization".to_owned(),
 			credential_uri: "ate-secret://unconfigured/default/token".to_owned(),
@@ -3263,7 +3263,7 @@ async fn substrate_egress_propagates_trace_context_to_policy_and_credential_call
 					..Default::default()
 				}),
 				effects: Some(protos::ateapi::HttpRuleEffects {
-					path_effects: vec![],
+					path_header_replacements: vec![],
 					replace_headers: vec![protos::ateapi::CredentialHeader {
 						header: "authorization".to_owned(),
 						prefix: "Bearer ".to_owned(),
