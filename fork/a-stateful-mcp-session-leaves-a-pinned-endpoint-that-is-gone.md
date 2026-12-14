@@ -8,11 +8,11 @@ commits:
   - 'fix(mcp): drop a stateful session''s pin when its endpoint is gone'
   - 'test(mcp): exercise session replacement over Streamable HTTP'
 upstream:
-  outcome: open
-  refs: [agentgateway/agentgateway#4132]
-  exit: "agentgateway/agentgateway#4132 merged and in the pin"
+  outcome: merged
+  refs: [agentgateway/agentgateway#4132, agentgateway/agentgateway#4710]
+  exit: 'drops at the re-pin onto an upstream release containing agentgateway/agentgateway#4710 (`c1178ce1`); v1.8.1 does not'
 depends_on: []
-verified: 2026-11-26
+verified: 2026-12-14
 ---
 # A stateful MCP session leaves a pinned endpoint that is gone
 
@@ -33,3 +33,5 @@ the `fix(mcp): drop a stateful session's pin when its endpoint is gone` commit
 2026-10-26: filed upstream on 2026-10-24 as agentgateway/agentgateway#4132 (draft, branch `upstream/mcp-session-unpin` @ `9188c95d`): 404 only when the pinned endpoint left the Service; a connect failure keeps its status. The code comments and commit message are rewritten by hand before it leaves draft.
 
 2026-11-26, re-pin onto upstream v1.7.0: replayed clean. agentgateway/agentgateway#4132 open. Upstream `main` past v1.7.0 has agentgateway#4532 (`5e2e8da4`, MCP session upstreams rebuilt on each request) and #4437 (`d4b3790f`), which may cover this at the next re-pin onto a release that contains them.
+
+2026-12-04: merged upstream as agentgateway/agentgateway#4710 (`c1178ce1`), which carries agentgateway/agentgateway#4132; #4132 closed. It is in no release yet: v1.8.0 and v1.8.1 predate it.

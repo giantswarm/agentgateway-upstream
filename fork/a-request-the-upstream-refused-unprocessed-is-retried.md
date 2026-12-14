@@ -7,11 +7,11 @@ status: carried
 commits:
   - 'fix(proxy): retry a request the upstream refused before processing it'
 upstream:
-  outcome: to-file
-  refs: []
-  exit: file as a PR (RFC 9113 8.7 makes the retry safe)
+  outcome: open
+  refs: [agentgateway/agentgateway#4908, agentgateway/agentgateway#4909]
+  exit: 'agentgateway/agentgateway#4909 merged and in the pin'
 depends_on: []
-verified: 2026-11-26
+verified: 2026-12-14
 ---
 # A request the upstream refused unprocessed is retried on a fresh connection
 
@@ -30,3 +30,5 @@ to file — prepared in the fork: branch `upstream/retry-unprocessed-h2-stream` 
 the `fix(proxy): retry a request the upstream refused before processing it` commit
 
 2026-11-26, re-pin onto upstream v1.7.0: re-seated on v1.7.0's retry loop, which counts retries (`max_retries`) instead of attempts: without a route retry policy one retry is kept for an unprocessed request. Still to file.
+
+2026-12-14: filed upstream as agentgateway/agentgateway#4908 (issue) and agentgateway/agentgateway#4909 (pull request, branch `upstream/retry-unprocessed-h2-stream` @ `bb745d67`, the line's commit rebased onto upstream `main` @ `4689b2f9`). The rebase follows upstream's reworked `H2Pool::reserve`, which pops a connection before checking it, and `H2Load`'s `peer_max_streams`. Upstream `main` still retries a refused stream only under a route retry policy; its Substrate default retry covers a stale actor assignment only.
