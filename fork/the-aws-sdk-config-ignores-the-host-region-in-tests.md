@@ -7,11 +7,11 @@ status: carried
 commits:
   - 'fix(aws): isolate the cached SDK config from the host region in tests'
 upstream:
-  outcome: to-file
-  refs: []
-  exit: file in the test-flake batch
+  outcome: superseded
+  refs: [agentgateway/agentgateway#4194]
+  exit: 'drops at the re-pin onto upstream v1.8.0 or later, which contain agentgateway/agentgateway#4194 (`e2b88be4`)'
 depends_on: []
-verified: 2026-11-26
+verified: 2026-12-14
 ---
 # The AWS SDK config ignores the host region in tests
 
@@ -30,3 +30,5 @@ to file — prepared in the fork: branch `upstream/aws-sign-test-env-isolation` 
 the `fix(aws): isolate the cached SDK config from the host region in tests` commit, from [giantswarm/agentgateway-upstream#93](https://github.com/giantswarm/agentgateway-upstream/issues/93)
 
 2026-11-26, re-pin onto upstream v1.7.0: re-seated on v1.7.0's `sdk_config(client)`, which passes the gateway's HTTP client to the loader. Still to file.
+
+2026-12-14: not filed. Upstream removed `test_aws_sign_request_no_region_error` in agentgateway/agentgateway#4194 (`e2b88be4`, in v1.8.0), the test that raced on the cached SDK config's region.

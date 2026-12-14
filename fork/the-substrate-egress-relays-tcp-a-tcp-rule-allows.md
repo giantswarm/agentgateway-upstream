@@ -13,10 +13,10 @@ commits:
   - 'fix(substrate): tcp rules decide an actor stream that sends nothing'
 upstream:
   outcome: to-file
-  refs: [agent-substrate/substrate#3243, giantswarm/substrate#164, agentgateway/agentgateway#4093]
-  exit: "agent-substrate/substrate#3243 settles the explicit TCP rule in Substrate's egress API, then the agentgateway relay goes upstream as one pull request; drops at the re-pin onto the release that contains it"
+  refs: [agent-substrate/substrate#3243, agent-substrate/substrate#3873, giantswarm/substrate#164, agentgateway/agentgateway#4093]
+  exit: "agent-substrate/substrate#3873 (which took over agent-substrate/substrate#3243) settles the explicit TCP rule in Substrate's egress API, then the agentgateway relay goes upstream as one pull request; drops at the re-pin onto the release that contains it"
 depends_on: [giantswarm/substrate#164]
-verified: 2026-11-26
+verified: 2026-12-14
 ---
 # The Substrate egress relays TCP a tcp rule allows
 
@@ -37,3 +37,5 @@ to file — prepared in the fork: branch `upstream/substrate-egress-tcp-rule-v3`
 the `feat(substrate): relay TCP a tcp rule allows` commit on `giantswarm`
 
 2026-11-26, re-pin onto upstream v1.7.0: carried, the rule kept at `EgressRule.tcp = 4` (`TCPRule`, free in v1.7.0 and in kagent-dev/substrate v1.0.1). Re-seated on agentgateway#4093 (`42c0902c`): a TLS destination no rule covers is refused at the ClientHello, so `EgressTlsMode` has no `InterceptDenied` and a stream reaches the tcp decision only when it carries no TLS mode. Without this carry a v1.7.0 egress skips a tcp-only rule as an invalid union and refuses the stream.
+
+2026-12-14: agent-substrate/substrate#3243 is now tracked in agent-substrate/substrate#3873 (comment of 2026-11-23).
