@@ -5,8 +5,8 @@ theme: egress-policies
 category: feature
 status: carried
 commits:
+  - 'fix(substrate): a tcp rule reaches metadata services and the gateway only by a narrow CIDR'
   - 'feat(substrate): the egress counts refusals per actor and destination'
-  - 'docs(substrate): the metrics schema lists the egress refusal counter'
   - 'fix(metrics): expose refusal counters through metric encoding'
 upstream:
   outcome: to-file

@@ -6,7 +6,6 @@ category: feature
 status: carried
 commits:
   - 'feat(substrate): a policy denial names the destination and where it is allowed'
-  - 'test(substrate): a denial''s status line carries its message'
 upstream:
   outcome: open
   refs: [agentgateway/agentgateway#4131]

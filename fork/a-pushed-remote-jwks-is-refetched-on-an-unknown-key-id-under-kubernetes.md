@@ -6,9 +6,6 @@ category: feature
 status: carried
 commits:
   - 'fix: refetch a pushed remote JWKS on an unknown key id under Kubernetes'
-  - 'fix: answer a held JWKS that has the asked kid without refetching'
-  - 'fix(jwt): await the JWKS refresh in flight for an unknown key id'
-  - 'fix(jwks): answer a refresh request after the on-demand fetch in flight'
 upstream:
   outcome: open
   refs: [agentgateway/agentgateway#2798, agentgateway/agentgateway#3924, agentgateway/agentgateway#3936]

@@ -5,8 +5,7 @@ theme: version-pins
 category: pin
 status: carried
 commits:
-  - 'fix(deps): require golang.org/x/net v0.62.0'
-  - 'fix(deps): require golang.org/x/net v0.64.0'
+  - 'chore(deps): line pins'
 upstream:
   outcome: drops-at-repin
   refs: [giantswarm/agentgateway-upstream#152, giantswarm/agentgateway-upstream#153, golang/go#82948, golang/go#82374]

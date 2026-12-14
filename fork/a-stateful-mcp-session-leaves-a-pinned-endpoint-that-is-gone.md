@@ -6,7 +6,6 @@ category: bugfix
 status: carried
 commits:
   - 'fix(mcp): drop a stateful session''s pin when its endpoint is gone'
-  - 'test(mcp): exercise session replacement over Streamable HTTP'
 upstream:
   outcome: merged
   refs: [agentgateway/agentgateway#4132, agentgateway/agentgateway#4710]

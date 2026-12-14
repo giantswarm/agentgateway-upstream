@@ -5,19 +5,7 @@ theme: ci-publish-infra
 category: infra
 status: carried
 commits:
-  - 'ci(fork): a pull request closes no issue by keyword'
   - 'fork: the Giant Swarm line of agentgateway — FORK.md, publish and sync workflows, CI on the giantswarm branch'
-  - 'fork(publish): verify every chart reference after release-charts, retry a missing push, fail on an absent one'
-  - 'ci(fork): run the Branch workflow on sync/** pushes'
-  - 'ci: publish the line''s images to gsoci from CircleCI'
-  - 'ci: publish through the orb''s stock jobs with decoupled versions'
-  - 'ci: pin giantswarm/architect orb 10.6.3'
-  - 'ci: pin giantswarm/architect orb 10.10.0'
-  - 'ci(sync): land a checked sync/** candidate on giantswarm instead of pushing an unchecked rebase'
-  - 'ci(sync): fetch upstream''s tags into refs/tags/upstream'
-  - 'ci(sync): resolve a pin only to upstream tags or upstream commits'
-  - 'ci(fork): the ledger cites public repositories only'
-  - 'chore: declare Renovate off on the fork line'
 upstream:
   outcome: fork-only
   refs: []

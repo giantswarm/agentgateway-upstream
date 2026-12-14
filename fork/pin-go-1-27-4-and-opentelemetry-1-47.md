@@ -6,8 +6,6 @@ category: pin
 status: carried
 commits:
   - 'build: use Go 1.27.4 and OpenTelemetry 1.47.0'
-  - 'build: the tools module uses Go 1.27.4'
-  - 'build: use Go 1.27.5 for the controller and tools'
 upstream:
   outcome: merged
   refs: [agentgateway/agentgateway#4371, agentgateway/agentgateway#4404, agentgateway/agentgateway#4759]

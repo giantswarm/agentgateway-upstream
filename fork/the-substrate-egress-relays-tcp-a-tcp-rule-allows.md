@@ -6,10 +6,6 @@ category: feature
 status: carried
 commits:
   - 'feat(substrate): relay TCP a tcp rule allows'
-  - 'fix(substrate): a tcp rule reaches metadata services and the gateway only by a narrow CIDR'
-  - 'fix(substrate): the local-use NAT64 prefix is local for a tcp rule'
-  - 'fix(substrate): every address of the gateway is local for a tcp rule'
-  - 'style(substrate): rustfmt the tcp interface-address test'
   - 'fix(substrate): tcp rules decide an actor stream that sends nothing'
 upstream:
   outcome: to-file
