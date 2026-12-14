@@ -6,19 +6,20 @@ category: pin
 status: carried
 commits:
   - 'fix(deps): require golang.org/x/net v0.62.0'
+  - 'fix(deps): require golang.org/x/net v0.64.0'
 upstream:
   outcome: drops-at-repin
-  refs: [giantswarm/agentgateway-upstream#152, giantswarm/agentgateway-upstream#153]
-  exit: 'Drop when the upstream pin selects golang.org/x/net v0.62.0 or later.'
+  refs: [giantswarm/agentgateway-upstream#152, giantswarm/agentgateway-upstream#153, golang/go#82948, golang/go#82374]
+  exit: 'Drop when the upstream pin selects golang.org/x/net v0.64.0 or later in both Go modules.'
 depends_on: []
-verified: 2026-11-30
+verified: 2026-12-14
 ---
-# Require golang.org/x/net v0.62.0
+# Require golang.org/x/net v0.64.0
 
-The controller and development tools select the fixed x/net release for
-GO-2026-6860. The Vertex pricing parser reaches the vulnerable html.Parse
-implementation in v0.61.0.
+The controller and development tools select x/net v0.64.0 for GO-2026-7051
+and GO-2026-7052.
 
 ## History
 
-The security scan identifies v0.62.0 as the fixed release for GO-2026-6860.
+The earlier v0.62.0 pin fixed GO-2026-6860 in the HTML parser used by the
+Vertex pricing parser.
