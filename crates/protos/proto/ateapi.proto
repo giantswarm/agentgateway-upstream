@@ -115,7 +115,7 @@ message AllPorts {}
 message HttpRuleEffects {
   // Replace only headers already present in the actor's request.
   repeated CredentialHeader replace_headers = 1;
-  repeated HttpPathHeaderReplacements path_header_replacements = 2;
+  repeated HttpPathHeaderReplacements path_header_replacements = 10001;
 }
 
 message HttpPathHeaderReplacements {
