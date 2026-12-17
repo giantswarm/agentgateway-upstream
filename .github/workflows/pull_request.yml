@@ -220,7 +220,7 @@ jobs:
       run: TEST_MODE=conformance ./controller/test/setup/setup-kind-ci.sh
     - name: Conformance
       run: |
-        make -C controller agw-conformance
+        make -C controller agw-conformance AGW_CONFORMANCE_EXTRA_ARGS=-cleanup-base-resources=false
     - name: Verify Kind images
       run: TEST_MODE=conformance ./controller/test/setup/verify-kind-images.sh
     - name: Debug Info
