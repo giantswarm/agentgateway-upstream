@@ -5,15 +5,14 @@ theme: egress-policies
 category: feature
 status: carried
 commits:
-  - 'fix(substrate): a tcp rule reaches metadata services and the gateway only by a narrow CIDR'
   - 'feat(substrate): the egress counts refusals per actor and destination'
   - 'fix(metrics): expose refusal counters through metric encoding'
 upstream:
   outcome: to-file
   refs: []
-  exit: 'the upstream change merged and in the pin'
+  exit: 'the upstream pin exports the bounded per-actor, per-destination refusal counter; the prepared branch is filed with the exporter encoding and its tests'
 depends_on: [a-policy-denial-names-the-destination-and-where-it-is-allowed]
-verified: 2026-11-26
+verified: 2026-12-17
 ---
 # The Substrate egress counts refusals per actor and destination
 
@@ -40,3 +39,5 @@ refused. The actor in the series is what lets a refusal be shown on the Session 
 Upstream: to file — prepared in the fork: branch `upstream/egress-refusals-per-actor-v2`.
 
 2026-11-26, re-pin onto upstream v1.7.0: replayed clean on the denial row. Still to file; the metric `agentgateway_atenet_egress_refusals_total` keeps its name and labels.
+
+2026-12-17: the commit `fix(substrate): a tcp rule reaches metadata services and the gateway only by a narrow CIDR` is the TCP relay's guardrail and is named by [`the-substrate-egress-relays-tcp-a-tcp-rule-allows.md`](the-substrate-egress-relays-tcp-a-tcp-rule-allows.md). This row keeps the counter (`feat(substrate): the egress counts refusals per actor and destination`) and its exporter encoding (`fix(metrics): expose refusal counters through metric encoding`) in `crates/agentgateway/src/telemetry/metrics.rs` and the refusal call sites. Queued for agentgateway as the prepared branch [`upstream/egress-refusals-per-actor-v2`](https://github.com/giantswarm/agentgateway-upstream/tree/upstream/egress-refusals-per-actor-v2) (`154e3a7f`), to be filed after GA; it takes the exporter encoding and its tests before filing, which the branch does not carry yet.
