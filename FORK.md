@@ -331,7 +331,12 @@ section, kept in its internal plans repository.
   `public-links` job of the Branch workflow, under `ci-ok`, fails a pull request whose added ledger lines cite a giantswarm
   repository that is not public, or a row of a private list (`.github/scripts/fork-public-links.sh`).
 - **Fork-only changes** (workflows, this file): a pull request from `fork/<topic>` against `giantswarm`; squash-merge.
-  Cherry-picks of upstream commits are rebase-merged so they keep their patch-id and fall away at the re-pin.
+- **Carried upstream commits** keep the upstream diff. Reword the subject on the line as a conventional commit
+  (for example, use `fix(substrate): align credential injection` for `substrate: align credential injection`).
+  Use the same conventional subject for the pull request title and rebase-merge the cherry-pick. Patch-id ignores
+  the commit message, so the reworded patch still matches upstream and drops at the re-pin that includes it.
+  A non-conventional title fails the `semantic-pull-request` check. A non-conventional commit is filtered out by
+  git-cliff (`filter_unconventional = true`) and cannot trigger a release candidate.
 - **Experiments**: your own personal fork. Branches here exist to become pull requests.
 - **What CI runs on a pull request**: upstream's `Branch` workflow — proxy tests (Linux, with the Keycloak/JWKS
   validation dependencies), proxy lint (schema generation, clippy), UI lint and Playwright, controller tests and
